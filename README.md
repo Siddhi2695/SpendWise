@@ -184,6 +184,7 @@ Planned ideas for future versions of SpendWise:
 ## 👤 Author
 
 **[Your Name]**
-- GitHub: [@your-username](https://github.com/your-username)
+- GitHub: [@Siddhi2695]
+(https://github.com/Siddhi2695)
 - Project: **SpendWise – Smart Expense Tracker**
 
