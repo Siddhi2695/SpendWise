@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from functools import wraps
 
 from flask import Flask, Response, g, jsonify, make_response, render_template, request
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 import db
 
@@ -16,6 +17,7 @@ app = Flask(
     template_folder=os.path.join(BASE_DIR, "templates"),
     static_folder=os.path.join(BASE_DIR, "static"),
 )
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
 # Secret key is only needed if Flask's signed cookie features are used;
 # SpendWise uses opaque SHA-256-hashed random tokens stored in DB.
@@ -147,11 +149,12 @@ def normalize_note(raw_note):
 
 
 def is_https_request():
-    """Detect HTTPS locally or behind Vercel reverse proxy."""
-    if db.IS_VERCEL:
+    """Detect HTTPS locally or behind Render / Vercel reverse proxies."""
+    if db.IS_VERCEL or db.IS_RENDER:
         return True
-    proto = request.headers.get("X-Forwarded-Proto", "")
-    return request.is_secure or proto == "https"
+    proto_header = request.headers.get("X-Forwarded-Proto", "")
+    first_proto = proto_header.split(",")[0].strip().lower()
+    return request.is_secure or first_proto == "https"
 
 
 def set_session_cookie(response, raw_token):
@@ -319,6 +322,18 @@ def require_visitor(fn):
     return wrapper
 
 
+@app.before_request
+def open_db_request_scope():
+    """Reuse a single DB connection across all queries in one HTTP request."""
+    db.begin_request_scope()
+
+
+@app.teardown_appcontext
+def close_db_request_scope(_exc):
+    """Ensure any request-scoped DB connection is closed cleanly."""
+    db.end_request_scope()
+
+
 @app.after_request
 def add_security_headers(response):
     """Apply baseline security and anti-caching headers."""
@@ -363,8 +378,19 @@ def index():
 
 @app.route("/api/health", methods=["GET"])
 def api_health():
-    """Lightweight health check endpoint."""
-    return jsonify({"status": "ok", "storage_mode": db.get_storage_mode()})
+    """Health check endpoint verifying active database connectivity."""
+    db_ok, err_type = db.ping_database()
+    status_code = 200 if db_ok else 503
+    return (
+        jsonify(
+            {
+                "status": "ok" if db_ok else "degraded",
+                "storage_mode": db.get_storage_mode(),
+                "database": "connected" if db_ok else f"unreachable ({err_type})",
+            }
+        ),
+        status_code,
+    )
 
 
 @app.route("/api/session/start", methods=["POST"])

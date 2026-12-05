@@ -113,7 +113,7 @@
     if (storageMode === "ephemeral_tmp") {
       showSessionBanner(
         "Temporary Storage Notice",
-        "DATABASE_URL is not configured, so Vercel is using temporary storage. Connect Neon PostgreSQL in Vercel Environment Variables for permanent persistence.",
+        "DATABASE_URL is not configured, so production is using temporary storage. Connect Supabase PostgreSQL in your environment variables for permanent persistence.",
         { isWarning: true }
       );
       return;
@@ -194,7 +194,7 @@
     sessionBadgeText.textContent = `Private #${session.visitor_id_prefix}`;
     modalSessionId.textContent = session.visitor_id_prefix;
     modalStorageMode.textContent =
-      session.storage_mode === "postgres" ? "Neon PostgreSQL" : "Local SQLite";
+      session.storage_mode === "postgres" ? "Supabase PostgreSQL" : "Local SQLite";
 
     const readableMonth = formatMonthLabel(activeMonth);
     activeMonthLabel.textContent = readableMonth;

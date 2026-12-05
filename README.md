@@ -2,11 +2,11 @@
 
 ![Python](https://img.shields.io/badge/Python-3.x-blue?logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white)
-![Database](https://img.shields.io/badge/Database-Neon%20PostgreSQL%20%7C%20SQLite-4169E1)
-![Deployment](https://img.shields.io/badge/Deploy-Vercel-000000?logo=vercel&logoColor=white)
+![Database](https://img.shields.io/badge/Database-Supabase%20PostgreSQL%20%7C%20SQLite-3ECF8E)
+![Deployment](https://img.shields.io/badge/Deploy-Render-46E3B7?logo=render&logoColor=white)
 ![Version](https://img.shields.io/badge/Version-2.0%20Web%20%2B%201.0%20CLI-brightgreen)
 
-**SpendWise** is a personal finance application built with Python. It includes both a **modern Flask web dashboard** (ready for **Vercel + Neon PostgreSQL** deployment) and the original **SpendWise v1.0 Python CLI application** (`main.py`), preserved completely intact.
+**SpendWise** is a personal finance application built with Python. It includes both a **modern Flask web dashboard** (ready for **Render + Supabase PostgreSQL** deployment) and the original **SpendWise v1.0 Python CLI application** (`main.py`), preserved completely intact.
 
 ---
 
@@ -40,11 +40,11 @@ SpendWise helps users track monthly income and expenses, visualize spending by c
 
 ## 🛠️ Technologies Used
 
-- **Backend:** Python 3, Flask (`Flask==3.1.0`)
+- **Backend:** Python 3, Flask (`Flask==3.1.0`), Gunicorn (`gunicorn==23.0.0`)
 - **Frontend:** HTML5, CSS3, Vanilla JavaScript, Chart.js
-- **Production Database:** Neon PostgreSQL (`psycopg[binary]==3.2.6`)
+- **Production Database:** Supabase PostgreSQL (`psycopg[binary]>=3.2.10`)
 - **Local Development Database:** SQLite (automatic fallback when `DATABASE_URL` is unset)
-- **Hosting / Serverless Runtime:** Vercel (`@vercel/python`)
+- **Hosting:** Render Web Service
 - **Version Control:** Git & GitHub
 
 ---
@@ -68,15 +68,16 @@ SpendWise/
 ├── static/
 │   ├── css/
 │   │   └── style.css                    # Responsive dashboard & dark/light theme styles
-│   └── js/
-│       └── app.js                       # Dashboard API client, CRUD & Chart.js rendering
+│   ├── js/
+│   │   └── app.js                       # Dashboard API client, CRUD & Chart.js rendering
+│   └── favicon.svg                      # SpendWise vector favicon
 ├── templates/
 │   └── index.html                       # SpendWise web dashboard template
 ├── screenshots/
 │   ├── 01_expense_summary.png           # CLI v1.0 monthly summary demo
 │   └── 02_validation_and_overspent.png  # CLI v1.0 validation & overspent demo
 ├── app.py                               # Flask backend, validation & REST API
-├── db.py                                # Dual DB layer (Neon PostgreSQL / local SQLite)
+├── db.py                                # Dual DB layer (Supabase PostgreSQL / local SQLite)
 ├── main.py                              # Preserved SpendWise v1.0 CLI application
 ├── requirements.txt                     # Python dependencies for Flask & PostgreSQL
 ├── vercel.json                          # Vercel build & routing configuration
@@ -115,19 +116,21 @@ python main.py
 
 ---
 
-## ☁️ Deploying to Vercel with Neon PostgreSQL
+## ☁️ Deploying to Render with Supabase PostgreSQL
 
-1. **Create a Neon Database:**
-   - Sign in to [Neon](https://neon.tech) (or add Neon via Vercel Marketplace) and create a project/database.
-   - Copy your PostgreSQL connection string (ending with `?sslmode=require`).
-2. **Import Repository into Vercel:**
-   - Go to [Vercel](https://vercel.com), click **Add New → Project**, and select `Siddhi2695/SpendWise`.
-3. **Configure Environment Variables in Vercel:**
-   - Under **Project Settings → Environment Variables**, add:
-     - `DATABASE_URL` = your Neon PostgreSQL connection string
-     - `FLASK_SECRET_KEY` = any long random string
+1. **Create a Supabase Project & Copy Session Pooler URI:**
+   - Sign in to [Supabase](https://supabase.com), open your project, and click **Connect**.
+   - Select **Method → Session pooler** (port `5432`, IPv4-compatible) and copy the PostgreSQL URI.
+   - Replace `[YOUR-PASSWORD]` with your URL-encoded database password and append `?sslmode=require`.
+2. **Create a Render Web Service:**
+   - Go to [Render](https://render.com), click **New → Web Service**, and connect `Siddhi2695/SpendWise`.
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --preload`
+3. **Configure Environment Variables on Render:**
+   - `DATABASE_URL` = your Supabase Session Pooler connection string
+   - `FLASK_SECRET_KEY` = any long random string
 4. **Deploy:**
-   - Click **Deploy**. Vercel uses `vercel.json` and `api/index.py` to deploy the Flask app, automatically initializes tables on the first request, and auto-deploys future pushes to `main`.
+   - Click **Create Web Service**. SpendWise automatically initializes `visitors`, `monthly_budgets`, and `expenses` tables on startup and verifies database connectivity via `/api/health`.
 
 ---
 
@@ -185,7 +188,7 @@ Budget Status: Great job! You saved 20% or more of your income.
 ## 🗺️ Development Roadmap
 
 - **v1.0 – Basic Expense Tracker (CLI)** *(Completed)*: Interactive Python console tracker in `main.py`.
-- **v2.0 – Flask Web Dashboard + Month Switching + Neon PostgreSQL** *(Completed)*: Responsive web dashboard with Chart.js visualizations, anonymous session isolation, local SQLite fallback, and Vercel deployment support.
+- **v2.0 – Flask Web Dashboard + Month Switching + Supabase PostgreSQL** *(Completed)*: Responsive web dashboard with Chart.js visualizations, anonymous session isolation, local SQLite fallback, and Render + Supabase deployment support.
 - **v3.0 – User Accounts & Optional Cloud Sync**: Optional sign-in/registration so users can access their data across multiple devices.
 - **v4.0 – Recurring Expenses & Category Budgets**: Set per-category spending caps and automatic monthly recurring bills.
 - **v5.0 – Multi-Currency & Exportable PDF Reports**: Support multiple currencies and printable monthly PDF reports.

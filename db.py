@@ -5,6 +5,7 @@ import sqlite3
 import threading
 import uuid
 from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime, timedelta, timezone
 
 try:
@@ -24,6 +25,7 @@ else:
 
 IS_POSTGRES = bool(DATABASE_URL)
 IS_VERCEL = os.environ.get("VERCEL") == "1"
+IS_RENDER = bool(os.environ.get("RENDER"))
 
 if IS_VERCEL and not IS_POSTGRES:
     SQLITE_PATH = "/tmp/spendwise_local.db"
@@ -33,6 +35,7 @@ else:
 SESSION_LIFETIME_DAYS = 90
 _schema_lock = threading.Lock()
 _schema_ready = False
+_request_conn_holder = ContextVar("_request_conn_holder", default=None)
 
 
 def utc_now():
@@ -59,7 +62,7 @@ def get_storage_mode():
     """Describe active database backend for diagnostics/UI badge."""
     if IS_POSTGRES:
         return "postgres"
-    if IS_VERCEL:
+    if IS_VERCEL or IS_RENDER:
         return "ephemeral_tmp"
     return "sqlite"
 
@@ -71,34 +74,96 @@ def _adapt_sql(sql):
     return sql
 
 
-@contextmanager
-def get_connection():
-    """Open a short-lived database connection and ensure cleanup."""
+def begin_request_scope():
+    """Enable per-request connection reuse to avoid repeated TLS handshakes."""
+    if _request_conn_holder.get() is None:
+        _request_conn_holder.set({"conn": None})
+
+
+def end_request_scope():
+    """Close any connection opened during the current HTTP request."""
+    holder = _request_conn_holder.get()
+    if holder is not None:
+        conn = holder.get("conn")
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+            holder["conn"] = None
+        _request_conn_holder.set(None)
+
+
+def _open_raw_connection():
+    """Create a new database connection for PostgreSQL or SQLite."""
     if IS_POSTGRES:
         import psycopg
         from psycopg.rows import dict_row
 
-        conn = psycopg.connect(DATABASE_URL, row_factory=dict_row)
+        connect_kwargs = {
+            "row_factory": dict_row,
+            "prepare_threshold": None,
+            "connect_timeout": 10,
+        }
+        if "sslmode=" not in DATABASE_URL.lower():
+            connect_kwargs["sslmode"] = "require"
+
+        return psycopg.connect(DATABASE_URL, **connect_kwargs)
+
+    conn = sqlite3.connect(SQLITE_PATH)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def _safe_rollback(conn):
+    """Roll back safely even if the underlying socket already dropped."""
+    try:
+        if not getattr(conn, "closed", False):
+            conn.rollback()
+    except Exception:
+        pass
+
+
+@contextmanager
+def get_connection():
+    """Provide a database connection, reusing one per HTTP request when active."""
+    if IS_RENDER and not IS_POSTGRES:
+        raise RuntimeError(
+            "DATABASE_URL must be configured when running on Render so data persists."
+        )
+
+    holder = _request_conn_holder.get()
+    if holder is not None:
+        conn = holder.get("conn")
+        if conn is None or getattr(conn, "closed", False):
+            conn = _open_raw_connection()
+            holder["conn"] = conn
         try:
             yield conn
             conn.commit()
         except Exception:
-            conn.rollback()
+            _safe_rollback(conn)
+            try:
+                conn.close()
+            except Exception:
+                pass
+            holder["conn"] = None
             raise
-        finally:
-            conn.close()
-    else:
-        conn = sqlite3.connect(SQLITE_PATH)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA foreign_keys = ON")
+        return
+
+    conn = _open_raw_connection()
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        _safe_rollback(conn)
+        raise
+    finally:
         try:
-            yield conn
-            conn.commit()
-        except Exception:
-            conn.rollback()
-            raise
-        finally:
             conn.close()
+        except Exception:
+            pass
 
 
 def ensure_schema():
@@ -166,6 +231,77 @@ def ensure_schema():
             )
 
         _schema_ready = True
+
+
+def ping_database():
+    """Check database connectivity safely without exposing credentials."""
+    try:
+        with get_connection() as conn:
+            cur = conn.cursor()
+            cur.execute("SELECT 1")
+            cur.fetchone()
+        return True, None
+    except Exception as exc:
+        return False, type(exc).__name__
+
+
+def verify_database():
+    """Ensure schema exists and inspect tables, constraints, and indexes safely."""
+    ensure_schema()
+    expected = {"visitors", "monthly_budgets", "expenses"}
+    with get_connection() as conn:
+        cur = conn.cursor()
+        if IS_POSTGRES:
+            cur.execute(
+                """
+                SELECT table_name
+                FROM information_schema.tables
+                WHERE table_schema = 'public'
+                """
+            )
+            found = {row["table_name"] for row in cur.fetchall()}
+
+            cur.execute(
+                """
+                SELECT table_name, constraint_type
+                FROM information_schema.table_constraints
+                WHERE table_schema = 'public'
+                  AND table_name IN ('visitors', 'monthly_budgets', 'expenses')
+                """
+            )
+            constraints = [
+                f"{r['table_name']}:{r['constraint_type']}" for r in cur.fetchall()
+            ]
+
+            cur.execute(
+                """
+                SELECT indexname
+                FROM pg_indexes
+                WHERE schemaname = 'public'
+                  AND tablename IN ('visitors', 'monthly_budgets', 'expenses')
+                """
+            )
+            indexes = sorted(r["indexname"] for r in cur.fetchall())
+        else:
+            cur.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+            found = {row["name"] for row in cur.fetchall()}
+            constraints = []
+            cur.execute("SELECT name FROM sqlite_master WHERE type = 'index'")
+            indexes = sorted(
+                r["name"]
+                for r in cur.fetchall()
+                if not r["name"].startswith("sqlite_autoindex_")
+            )
+
+    missing = sorted(expected - found)
+    return {
+        "storage_mode": get_storage_mode(),
+        "tables_present": sorted(expected & found),
+        "tables_missing": missing,
+        "constraints": sorted(constraints),
+        "indexes": indexes,
+        "ok": len(missing) == 0,
+    }
 
 
 def _row_to_dict(row):
