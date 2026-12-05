@@ -1,57 +1,61 @@
-# 💰 SpendWise – Personal Expense Tracker (v1.0)
+# 💰 SpendWise – Personal Expense Tracker & Finance Dashboard
 
 ![Python](https://img.shields.io/badge/Python-3.x-blue?logo=python&logoColor=white)
-![Version](https://img.shields.io/badge/Version-1.0-brightgreen)
-![Dependencies](https://img.shields.io/badge/Dependencies-None%20(Standard%20Library)-success)
-![Interface](https://img.shields.io/badge/Interface-CLI-lightgrey)
+![Flask](https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white)
+![Database](https://img.shields.io/badge/Database-Neon%20PostgreSQL%20%7C%20SQLite-4169E1)
+![Deployment](https://img.shields.io/badge/Deploy-Vercel-000000?logo=vercel&logoColor=white)
+![Version](https://img.shields.io/badge/Version-2.0%20Web%20%2B%201.0%20CLI-brightgreen)
 
-**SpendWise** is a clean, beginner-friendly Python console application designed to help individuals track monthly income and expenses, monitor savings percentage, and receive instant budget feedback directly in the terminal.
+**SpendWise** is a personal finance application built with Python. It includes both a **modern Flask web dashboard** (ready for **Vercel + Neon PostgreSQL** deployment) and the original **SpendWise v1.0 Python CLI application** (`main.py`), preserved completely intact.
 
 ---
 
 ## 📖 Project Overview
 
-SpendWise v1.0 is built entirely with Python's built-in standard features—no third-party packages or `requirements.txt` are needed. Users interactively enter their name, monthly income, and any number of expenses. SpendWise automatically normalizes and merges duplicate categories, validates every numeric input against typos or negative numbers, and generates a neatly formatted monthly financial report.
+SpendWise helps users track monthly income and expenses, visualize spending by category, compare previous months, monitor savings percentage, and receive instant budget feedback:
+
+- **Web Application (`app.py` + `templates/` + `static/`):** Responsive personal finance dashboard with interactive charts, month switching, full expense CRUD, CSV export, and isolated anonymous browser sessions.
+- **CLI Application (`main.py`):** Zero-dependency terminal expense tracker preserved from v1.0 for learning and quick command-line use.
 
 ---
 
 ## ✨ Features
 
-- **Personalized Session & Report:** Greets the user by name (defaulting to `User` if left blank) and prints a customized monthly summary.
-- **Unlimited Expense Entries:** Add as many expenses as needed in a loop until typing `done` (case-insensitive).
-- **Smart Category Normalization & Merging:** Automatically converts category names with `.title()` so `Food`, `food`, and `FOOD` merge into a single `Food` total.
-- **Live Running Totals:** Displays updated category and overall running totals in real time after every expense entry.
-- **Robust Input Validation:** Uses `try / except ValueError` to reject non-numeric inputs and negative values without crashing, and prevents blank category names.
-- **Consistent Currency & Percentage Formatting:** Formats all rupee amounts with thousands commas (e.g., `₹40,000`, `₹3,000`, `-₹2,000`) and displays savings percentages rounded to 2 decimal places (`:.2f`).
-- **Automated Budget Status Feedback:**
-  - Handles zero-income and zero-expense sessions cleanly
-  - Warns when expenses exceed income (overspent)
-  - Detects break-even budgets (`₹0` remaining)
-  - Rewards savings of `20%` or higher and encourages improvement when below `20%`
-- **Graceful Exit:** Handles `Ctrl+C` (`KeyboardInterrupt`) cleanly without printing a traceback.
+### Web Dashboard Features
+- **Modern Responsive Dashboard:** Clean KPI cards (Income, Total Expenses, Remaining Balance, Savings Rate), dark/light theme toggle, and mobile-friendly layout.
+- **Month Switching & Historical Records:** Switch between any months (`YYYY-MM`), keep separate income and expense records per month, and click any row in **Monthly History** to view or edit past months.
+- **Interactive Charts (Chart.js):** Category Breakdown doughnut chart and multi-month Income vs. Expenses comparison bar chart.
+- **Expense Management (CRUD):** Add, filter, edit, and delete individual expense entries with live dashboard updates.
+- **Smart Category Merging:** Automatically normalizes category names (`.title()`), so `Food`, `food`, and `FOOD` merge under `Food` in the category breakdown.
+- **Private Anonymous Browser Sessions:**
+  - Each visitor receives a unique cryptographically random `HttpOnly` session cookie (stored as a SHA-256 hash in the database—no login or registration required).
+  - Strict server-side ownership filtering ensures visitors can **never** view, edit, or delete another visitor's financial records.
+  - Sessions stay active for **90 days** of inactivity (sliding window) and handle expiration or cleared browser data gracefully with clear user notices.
+- **CSV Export:** One-click download of the selected month's summary and itemized entries.
+
+### Preserved CLI Features (`main.py`)
+- Interactive terminal expense tracking using only the Python Standard Library (`input()`, `try / except`, dictionaries, functions, and formatted rupee output).
 
 ---
 
 ## 🛠️ Technologies Used
 
-- **Language:** Python 3
-- **Interface:** Command-Line Interface (CLI)
-- **External Dependencies:** None — uses **Python Standard Library only** (no `requirements.txt` required)
+- **Backend:** Python 3, Flask (`Flask==3.1.0`)
+- **Frontend:** HTML5, CSS3, Vanilla JavaScript, Chart.js
+- **Production Database:** Neon PostgreSQL (`psycopg[binary]==3.2.6`)
+- **Local Development Database:** SQLite (automatic fallback when `DATABASE_URL` is unset)
+- **Hosting / Serverless Runtime:** Vercel (`@vercel/python`)
+- **Version Control:** Git & GitHub
 
 ---
 
-## 🧠 Python Concepts Implemented
+## 🔒 Anonymous Session & Privacy Model
 
-SpendWise v1.0 puts core Python programming fundamentals into practice:
-
-- **Variables & Data Types:** `int`, `float`, `str`, `bool`
-- **Operators:** Arithmetic (`+`, `-`, `*`, `/`), compound assignment (`+=`), comparison (`<`, `>`, `==`, `>=`), and logical (`and`)
-- **Formatted Output:** f-strings with numeric formatting (`:,` and `:.2f`)
-- **Control Flow & Loops:** `if / elif / else`, `while True` with `break` / `continue`, and `for` loops
-- **Data Structures:** Dictionaries (`{}`) with `.items()`, `.values()`, and key membership checks (`in`)
-- **String Methods & Built-ins:** `.strip()`, `.lower()`, `.title()`, `int()`, `len()`, `sum()`, `abs()`
-- **Exception Handling:** `try / except ValueError` and `KeyboardInterrupt`
-- **Modular Functions:** `format_currency()`, `show_banner()`, `get_valid_amount()`, `collect_expenses()`, `get_budget_status()`, `show_summary()`, and `main()` with `if __name__ == "__main__":`
+SpendWise uses **anonymous browser sessions** instead of traditional accounts:
+1. On first visit, the server creates a unique visitor record and stores an `HttpOnly`, `SameSite=Lax` cookie (`spendwise_session`) containing a 256-bit random token.
+2. Only the **SHA-256 hash** of the token is stored in PostgreSQL/SQLite.
+3. Every database query and mutation checks `visitor_id` ownership strictly.
+4. **Important:** Because there is no password-based account recovery, **clearing your browser cookies/site data** or letting the session expire after **90 days of inactivity** will disconnect you from your anonymous profile. Use **Export CSV** regularly to back up important records.
 
 ---
 
@@ -59,53 +63,75 @@ SpendWise v1.0 puts core Python programming fundamentals into practice:
 
 ```text
 SpendWise/
+├── api/
+│   └── index.py                         # Vercel serverless WSGI entrypoint
+├── static/
+│   ├── css/
+│   │   └── style.css                    # Responsive dashboard & dark/light theme styles
+│   └── js/
+│       └── app.js                       # Dashboard API client, CRUD & Chart.js rendering
+├── templates/
+│   └── index.html                       # SpendWise web dashboard template
 ├── screenshots/
-│   ├── 01_expense_summary.png          # Healthy savings & category merging demo
-│   └── 02_validation_and_overspent.png # Input validation & overspent alert demo
-├── .gitignore                          # Excludes Python cache, virtualenvs & IDE files
-├── main.py                             # Main SpendWise v1.0 console application
-└── README.md                           # Project documentation
+│   ├── 01_expense_summary.png           # CLI v1.0 monthly summary demo
+│   └── 02_validation_and_overspent.png  # CLI v1.0 validation & overspent demo
+├── app.py                               # Flask backend, validation & REST API
+├── db.py                                # Dual DB layer (Neon PostgreSQL / local SQLite)
+├── main.py                              # Preserved SpendWise v1.0 CLI application
+├── requirements.txt                     # Python dependencies for Flask & PostgreSQL
+├── vercel.json                          # Vercel build & routing configuration
+├── .env.example                         # Environment variable template
+├── .gitignore                           # Excludes venv, cache, .env, .vercel & local *.db
+└── README.md                            # Project documentation
 ```
 
 ---
 
-## ⚙️ Installation Instructions
+## ⚙️ Local Installation & Execution
 
-1. **Verify Python 3 is installed:**
-   ```bash
-   python --version
-   ```
-   *(On some Windows setups, use `py --version`.)*
+### 1. Clone the Repository
+```bash
+git clone https://github.com/Siddhi2695/SpendWise.git
+cd SpendWise
+```
 
-2. **Clone the repository:**
-   ```bash
-   git clone https://github.com/Siddhi2695/SpendWise.git
-   cd SpendWise
-   ```
+### 2. Run the Web Dashboard Locally (SQLite Mode)
+```bash
+python -m venv .venv
+# Windows PowerShell:
+.venv\Scripts\Activate.ps1
+# macOS / Linux:
+# source .venv/bin/activate
 
-> **Note:** This project uses **only Python's built-in standard library**. No external dependencies or `pip install` steps are required.
+pip install -r requirements.txt
+python app.py
+```
+Open **http://127.0.0.1:5000** in your browser. When `DATABASE_URL` is not set, SpendWise automatically uses a local `spendwise_local.db` SQLite database.
 
----
-
-## ▶️ Execution Instructions
-
-Run the application from the `SpendWise` directory:
-
+### 3. Run the Preserved CLI Application
 ```bash
 python main.py
 ```
 
-*(Or `py main.py` on Windows if `python` is not on your PATH.)*
+---
 
-Follow the interactive prompts:
-1. Enter your name.
-2. Enter your monthly income (non-negative whole number).
-3. Enter each expense category and amount one by one.
-4. Type `done` when finished to display your full monthly summary and budget status.
+## ☁️ Deploying to Vercel with Neon PostgreSQL
+
+1. **Create a Neon Database:**
+   - Sign in to [Neon](https://neon.tech) (or add Neon via Vercel Marketplace) and create a project/database.
+   - Copy your PostgreSQL connection string (ending with `?sslmode=require`).
+2. **Import Repository into Vercel:**
+   - Go to [Vercel](https://vercel.com), click **Add New → Project**, and select `Siddhi2695/SpendWise`.
+3. **Configure Environment Variables in Vercel:**
+   - Under **Project Settings → Environment Variables**, add:
+     - `DATABASE_URL` = your Neon PostgreSQL connection string
+     - `FLASK_SECRET_KEY` = any long random string
+4. **Deploy:**
+   - Click **Deploy**. Vercel uses `vercel.json` and `api/index.py` to deploy the Flask app, automatically initializes tables on the first request, and auto-deploys future pushes to `main`.
 
 ---
 
-## 💻 Sample Terminal Output
+## 💻 CLI Sample Output (`main.py`)
 
 ```text
 ================================
@@ -116,28 +142,6 @@ Manage your money. Save better!
 --------------------------------
 Enter your name: Aarav
 Enter your monthly income (₹): 40000
---------------------------------
-Enter your expenses one by one.
-Type 'done' as the expense name when finished.
-Expense name (or 'done'): Food
-Enter amount for Food (₹): 1500
-  -> Saved! Food: ₹1,500 | Running total: ₹1,500
-Expense name (or 'done'): Shopping
-Enter amount for Shopping (₹): 5000
-  -> Saved! Shopping: ₹5,000 | Running total: ₹6,500
-Expense name (or 'done'): food
-Enter amount for Food (₹): 1000
-  -> Saved! Food: ₹2,500 | Running total: ₹7,500
-Expense name (or 'done'): FOOD
-Enter amount for Food (₹): 500
-  -> Saved! Food: ₹3,000 | Running total: ₹8,000
-Expense name (or 'done'): Travel
-Enter amount for Travel (₹): 2000
-  -> Saved! Travel: ₹2,000 | Running total: ₹10,000
-Expense name (or 'done'): Entertainment
-Enter amount for Entertainment (₹): 1000
-  -> Saved! Entertainment: ₹1,000 | Running total: ₹11,000
-Expense name (or 'done'): done
 --------------------------------
    Monthly Summary for Aarav
 --------------------------------
@@ -160,7 +164,7 @@ Budget Status: Great job! You saved 20% or more of your income.
 
 ---
 
-## 📸 Screenshots
+## 📸 CLI Screenshots
 
 ### 1. Monthly Expense Summary & Category Merging
 ![SpendWise Monthly Expense Summary](screenshots/01_expense_summary.png)
@@ -172,23 +176,19 @@ Budget Status: Great job! You saved 20% or more of your income.
 
 ## 🧪 Testing
 
-SpendWise v1.0 has been verified across **5 end-to-end regression scenarios** (all passing with exit code `0`):
-
-1. **Healthy Savings & Case-Insensitive Category Merging:** `Food`, `food`, and `FOOD` combine into `Food : ₹3,000` with `72.50%` savings.
-2. **Input Validation & Repeating-Decimal Rounding:** Rejects non-numeric text (`abc`, `xyz`), negative numbers (`-500`), and blank expense names; formats repeating decimals cleanly (`66.67%`).
-3. **Break-Even Budget:** `₹0` remaining balance (`0.00%` savings) triggers the break-even message.
-4. **Overspent Budget:** Negative balance displays as `-₹2,000` (`-20.00%`) with the overspending warning.
-5. **Zero Income & Zero Expenses:** Entering `0` income and `done` immediately avoids division by zero and reports `"No income or expenses recorded yet."`.
+- **Web Backend & Security Suite:** Verified Flask routes, category normalization, month switching & isolation, cross-visitor access blocking (`404` on foreign edit/delete), expired/invalid/missing session handling (`401`), CSV export, and input validation (`400`) across 10 automated test groups (all passing).
+- **Live HTTP Server Check:** Verified `GET /`, `/static/css/style.css`, `/static/js/app.js`, and `/api/health` all return HTTP `200`.
+- **CLI Regression Check:** Verified `python main.py` continues to run cleanly with exit code `0`.
 
 ---
 
-## 🗺️ Development Roadmap & Future Enhancements
+## 🗺️ Development Roadmap
 
-- **v1.0 – Basic Expense Tracker** *(Completed)*: Interactive CLI expense tracker with validation, category normalization, formatted summary, and budget feedback.
-- **v2.0 – JSON-based Data Storage**: Save and load monthly income and expense records persistently using JSON files.
-- **v3.0 – Object-Oriented Programming**: Refactor transactions, budgets, and reports into structured Python classes (`Expense`, `BudgetTracker`).
-- **v4.0 – Database Integration**: Store multi-month transaction history using SQLite (`sqlite3`) for filtering and trend comparisons.
-- **v5.0 – GUI Application**: Build an interactive desktop interface (e.g., with `Tkinter`) featuring visual charts and category breakdowns.
+- **v1.0 – Basic Expense Tracker (CLI)** *(Completed)*: Interactive Python console tracker in `main.py`.
+- **v2.0 – Flask Web Dashboard + Month Switching + Neon PostgreSQL** *(Completed)*: Responsive web dashboard with Chart.js visualizations, anonymous session isolation, local SQLite fallback, and Vercel deployment support.
+- **v3.0 – User Accounts & Optional Cloud Sync**: Optional sign-in/registration so users can access their data across multiple devices.
+- **v4.0 – Recurring Expenses & Category Budgets**: Set per-category spending caps and automatic monthly recurring bills.
+- **v5.0 – Multi-Currency & Exportable PDF Reports**: Support multiple currencies and printable monthly PDF reports.
 
 ---
 

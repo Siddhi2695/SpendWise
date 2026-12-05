@@ -13,3 +13,10 @@ venv/
 .idea/
 .vscode/
 
+# Vercel deployment files
+.vercel/
+
+# Local SQLite development database
+*.db
+*.sqlite3
+

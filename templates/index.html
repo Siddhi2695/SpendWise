@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpendWise – Personal Finance Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body
+  data-default-month="{{ default_month }}"
+  data-session-notice="{{ session_notice or '' }}"
+  data-session-days="{{ session_days }}"
+  data-storage-mode="{{ storage_mode }}"
+>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">₹</div>
+        <div>
+          <h1 class="brand-title">SpendWise</h1>
+          <p class="brand-subtitle">Smart Personal Finance Dashboard</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="month-picker-group">
+          <label for="month-input" class="sr-only">Select Month</label>
+          <input
+            type="month"
+            id="month-input"
+            class="control-input"
+            aria-label="Select active month"
+          />
+          <select id="saved-months-select" class="control-input" aria-label="Jump to recorded month">
+            <option value="">Recorded Months</option>
+          </select>
+        </div>
+
+        <button type="button" id="session-info-btn" class="pill-btn" title="Anonymous session details">
+          <span class="status-dot"></span>
+          <span id="session-badge-text">Private Session</span>
+        </button>
+
+        <button type="button" id="export-csv-btn" class="btn btn-secondary">
+          Export CSV
+        </button>
+
+        <button type="button" id="theme-toggle-btn" class="btn btn-ghost" aria-label="Toggle color theme">
+          🌙
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Ephemeral / Session / Expiration Alerts -->
+      <div id="session-banner" class="alert-banner hidden" role="status">
+        <div class="alert-content">
+          <strong id="session-banner-title">Anonymous Private Session</strong>
+          <p id="session-banner-text"></p>
+        </div>
+        <div class="alert-actions">
+          <button type="button" id="recover-session-btn" class="btn btn-primary btn-sm hidden">
+            Start New Session
+          </button>
+          <button type="button" id="dismiss-banner-btn" class="btn btn-ghost btn-sm" aria-label="Dismiss notice">
+            Dismiss
+          </button>
+        </div>
+      </div>
+
+      <!-- Toast Feedback -->
+      <div id="toast-message" class="toast hidden" role="alert"></div>
+
+      <!-- Greeting + Budget Status Bar -->
+      <section class="status-hero card">
+        <div>
+          <p class="eyebrow">Monthly Financial Overview · <span id="active-month-label">—</span></p>
+          <h2 class="greeting-title">
+            Welcome back, <span id="greeting-name">User</span>
+          </h2>
+        </div>
+        <div id="budget-status-pill" class="budget-pill tone-neutral">
+          Budget Status: Loading...
+        </div>
+      </section>
+
+      <!-- KPI Summary Cards -->
+      <section class="kpi-grid" aria-label="Financial summary metrics">
+        <article class="kpi-card card">
+          <div class="kpi-header">
+            <span class="kpi-label">Monthly Income</span>
+            <span class="kpi-icon kpi-icon-income">₹</span>
+          </div>
+          <p id="kpi-income" class="kpi-value">₹0</p>
+          <p class="kpi-meta">Budget set for <span id="kpi-income-month">—</span></p>
+        </article>
+
+        <article class="kpi-card card">
+          <div class="kpi-header">
+            <span class="kpi-label">Total Expenses</span>
+            <span class="kpi-icon kpi-icon-expense">↘</span>
+          </div>
+          <p id="kpi-expenses" class="kpi-value">₹0</p>
+          <p id="kpi-expense-count" class="kpi-meta">0 categories · 0 entries</p>
+        </article>
+
+        <article class="kpi-card card">
+          <div class="kpi-header">
+            <span class="kpi-label">Remaining Balance</span>
+            <span class="kpi-icon kpi-icon-balance">⚖</span>
+          </div>
+          <p id="kpi-balance" class="kpi-value">₹0</p>
+          <p id="kpi-balance-note" class="kpi-meta">Income minus expenses</p>
+        </article>
+
+        <article class="kpi-card card">
+          <div class="kpi-header">
+            <span class="kpi-label">Savings Rate</span>
+            <span class="kpi-icon kpi-icon-savings">%</span>
+          </div>
+          <p id="kpi-savings" class="kpi-value">0.00%</p>
+          <div class="progress-track" aria-hidden="true">
+            <div id="savings-progress-bar" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <p class="kpi-meta">Recommended target: 20%+</p>
+        </article>
+      </section>
+
+      <!-- Forms Row -->
+      <section class="two-col-grid">
+        <!-- Profile & Monthly Income Form -->
+        <article class="card panel">
+          <div class="panel-header">
+            <div>
+              <h3>Monthly Budget Setup</h3>
+              <p class="panel-subtitle">Set your name and income for the selected month</p>
+            </div>
+          </div>
+          <form id="budget-form" class="form-stack">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="display-name-input">Your Name</label>
+                <input
+                  type="text"
+                  id="display-name-input"
+                  maxlength="50"
+                  placeholder="e.g., Aarav"
+                />
+              </div>
+              <div class="form-group">
+                <label for="monthly-income-input">Monthly Income (₹)</label>
+                <input
+                  type="number"
+                  id="monthly-income-input"
+                  min="0"
+                  max="1000000000"
+                  step="1"
+                  required
+                  placeholder="40000"
+                />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="save-budget-btn">
+                Save Monthly Income
+              </button>
+            </div>
+          </form>
+        </article>
+
+        <!-- Add / Edit Expense Form -->
+        <article class="card panel">
+          <div class="panel-header">
+            <div>
+              <h3 id="expense-form-title">Add Expense</h3>
+              <p class="panel-subtitle">
+                Categories like <code>Food</code>, <code>food</code>, and <code>FOOD</code> merge automatically
+              </p>
+            </div>
+            <button type="button" id="cancel-edit-btn" class="btn btn-ghost btn-sm hidden">
+              Cancel Edit
+            </button>
+          </div>
+          <form id="expense-form" class="form-stack">
+            <input type="hidden" id="editing-expense-id" value="" />
+            <div class="form-row">
+              <div class="form-group">
+                <label for="expense-category-input">Category</label>
+                <input
+                  type="text"
+                  id="expense-category-input"
+                  list="category-suggestions"
+                  maxlength="40"
+                  required
+                  placeholder="e.g., Food, Shopping, Travel"
+                />
+                <datalist id="category-suggestions">
+                  <option value="Food"></option>
+                  <option value="Shopping"></option>
+                  <option value="Travel"></option>
+                  <option value="Entertainment"></option>
+                  <option value="Rent"></option>
+                  <option value="Utilities"></option>
+                  <option value="Healthcare"></option>
+                  <option value="Education"></option>
+                </datalist>
+              </div>
+              <div class="form-group">
+                <label for="expense-amount-input">Amount (₹)</label>
+                <input
+                  type="number"
+                  id="expense-amount-input"
+                  min="1"
+                  max="1000000000"
+                  step="1"
+                  required
+                  placeholder="3000"
+                />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="expense-note-input">Note (optional)</label>
+              <input
+                type="text"
+                id="expense-note-input"
+                maxlength="100"
+                placeholder="e.g., Groceries, Metro pass, Dinner"
+              />
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="submit-expense-btn">
+                Add Expense
+              </button>
+            </div>
+          </form>
+        </article>
+      </section>
+
+      <!-- Charts & Category Breakdown Row -->
+      <section class="two-col-grid">
+        <article class="card panel">
+          <div class="panel-header">
+            <div>
+              <h3>Category Breakdown</h3>
+              <p class="panel-subtitle">Merged spending totals for <span id="chart-month-label">—</span></p>
+            </div>
+          </div>
+          <div class="chart-and-list">
+            <div class="chart-wrap">
+              <canvas id="category-chart" aria-label="Expense breakdown by category"></canvas>
+              <p id="category-chart-empty" class="empty-state hidden">
+                Add expenses to see your category chart.
+              </p>
+            </div>
+            <ul id="category-breakdown-list" class="category-list"></ul>
+          </div>
+        </article>
+
+        <article class="card panel">
+          <div class="panel-header">
+            <div>
+              <h3>Monthly Income vs. Expenses</h3>
+              <p class="panel-subtitle">Compare your recorded months side by side</p>
+            </div>
+          </div>
+          <div class="chart-wrap chart-wrap-tall">
+            <canvas id="monthly-chart" aria-label="Monthly income versus expenses chart"></canvas>
+            <p id="monthly-chart-empty" class="empty-state hidden">
+              Save income or expenses to compare monthly history.
+            </p>
+          </div>
+        </article>
+      </section>
+
+      <!-- Tables Row -->
+      <section class="two-col-grid">
+        <!-- Individual Expense Entries -->
+        <article class="card panel">
+          <div class="panel-header">
+            <div>
+              <h3>Expense Entries</h3>
+              <p class="panel-subtitle">Edit or delete entries for the selected month</p>
+            </div>
+            <input
+              type="search"
+              id="expense-filter-input"
+              class="control-input control-input-sm"
+              placeholder="Filter category or note..."
+              aria-label="Filter expenses"
+            />
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Note</th>
+                  <th class="num-col">Amount</th>
+                  <th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="expenses-table-body"></tbody>
+            </table>
+            <p id="expenses-empty-state" class="empty-state hidden">
+              No expenses recorded for this month yet.
+            </p>
+          </div>
+        </article>
+
+        <!-- Previous Months History -->
+        <article class="card panel">
+          <div class="panel-header">
+            <div>
+              <h3>Monthly History</h3>
+              <p class="panel-subtitle">Click any month row to inspect or edit its records</p>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th class="num-col">Income</th>
+                  <th class="num-col">Expenses</th>
+                  <th class="num-col">Balance</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="months-history-body"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>
+        <strong>SpendWise</strong> · Private Anonymous Session (valid {{ session_days }} days) ·
+        Clearing browser cookies/data removes access to this profile.
+      </p>
+    </footer>
+  </div>
+
+  <!-- Anonymous Session Info Modal -->
+  <div id="session-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card card">
+      <div class="modal-header">
+        <h3 id="modal-title">Anonymous Session &amp; Privacy</h3>
+        <button type="button" id="close-modal-btn" class="btn btn-ghost btn-sm" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>
+          SpendWise isolates your financial data using a unique, encrypted anonymous browser cookie—no email or password required.
+        </p>
+        <ul class="info-list">
+          <li><strong>Session ID Prefix:</strong> <code id="modal-session-id">—</code></li>
+          <li><strong>Storage Backend:</strong> <code id="modal-storage-mode">—</code></li>
+          <li><strong>Expires After:</strong> {{ session_days }} days of inactivity</li>
+          <li>
+            <strong>Important:</strong> Because there is no traditional login, <strong>clearing your browser cookies or site data</strong> will permanently disconnect you from this anonymous profile. Use <strong>Export CSV</strong> anytime to save a backup.
+          </li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="reset-session-btn" class="btn btn-danger-outline">
+          Reset &amp; Start Fresh Profile
+        </button>
+        <button type="button" id="modal-done-btn" class="btn btn-primary">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
+
