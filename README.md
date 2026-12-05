@@ -1,59 +1,57 @@
-# 💰 SpendWise – Smart Expense Tracker (v1.0)
+# 💰 SpendWise – Personal Expense Tracker (v1.0)
 
-**SpendWise** is a beginner-friendly Python console application that helps users track monthly income and expenses, calculate savings automatically, and receive instant budget feedback directly in the terminal.
+![Python](https://img.shields.io/badge/Python-3.x-blue?logo=python&logoColor=white)
+![Version](https://img.shields.io/badge/Version-1.0-brightgreen)
+![Dependencies](https://img.shields.io/badge/Dependencies-None%20(Standard%20Library)-success)
+![Interface](https://img.shields.io/badge/Interface-CLI-lightgrey)
+
+**SpendWise** is a clean, beginner-friendly Python console application designed to help individuals track monthly income and expenses, monitor savings percentage, and receive instant budget feedback directly in the terminal.
 
 ---
 
 ## 📖 Project Overview
 
-SpendWise v1.0 is built as a pure Python command-line application using only Python's built-in features (no external libraries required). Users enter their name, monthly income, and any number of expense categories interactively. SpendWise aggregates expenses by category, computes total spending, remaining balance, and savings percentage, and displays a formatted monthly financial summary.
+SpendWise v1.0 is built entirely with Python's built-in standard features—no third-party packages or `requirements.txt` are needed. Users interactively enter their name, monthly income, and any number of expenses. SpendWise automatically normalizes and merges duplicate categories, validates every numeric input against typos or negative numbers, and generates a neatly formatted monthly financial report.
 
 ---
 
 ## ✨ Features
 
-- **Personalized Welcome & Summary:** Greets the user and generates a customized monthly report.
-- **Unlimited Expense Entries:** Add as many expense entries as needed in a loop until typing `done`.
-- **Smart Category Merging:** Automatically normalizes category names (for example, `Food`, `food`, and `FOOD` all become `Food`) and combines amounts under the same category.
-- **Live Running Total:** Displays the updated category total and overall running expense total after each entry.
-- **Input Validation & Error Handling:** Safely handles non-numeric input, negative numbers, and empty expense names without crashing.
-- **Detailed Financial Summary:**
-  - Monthly income and number of expense categories
-  - Numbered breakdown of every expense category
-  - Total expenses, formatted remaining balance (including clean negative balances like `-₹2,000`), and savings percentage rounded to 2 decimal places (`:.2f`)
+- **Personalized Session & Report:** Greets the user by name (defaulting to `User` if left blank) and prints a customized monthly summary.
+- **Unlimited Expense Entries:** Add as many expenses as needed in a loop until typing `done` (case-insensitive).
+- **Smart Category Normalization & Merging:** Automatically converts category names with `.title()` so `Food`, `food`, and `FOOD` merge into a single `Food` total.
+- **Live Running Totals:** Displays updated category and overall running totals in real time after every expense entry.
+- **Robust Input Validation:** Uses `try / except ValueError` to reject non-numeric inputs and negative values without crashing, and prevents blank category names.
+- **Consistent Currency & Percentage Formatting:** Formats all rupee amounts with thousands commas (e.g., `₹40,000`, `₹3,000`, `-₹2,000`) and displays savings percentages rounded to 2 decimal places (`:.2f`).
 - **Automated Budget Status Feedback:**
-  - Alerts when expenses exceed income (overspent)
-  - Identifies break-even budgets (`₹0` remaining)
-  - Highlights healthy savings (`20%` or higher) and encourages improvement when below `20%`
-  - Handles zero-income and zero-expense sessions gracefully
+  - Handles zero-income and zero-expense sessions cleanly
+  - Warns when expenses exceed income (overspent)
+  - Detects break-even budgets (`₹0` remaining)
+  - Rewards savings of `20%` or higher and encourages improvement when below `20%`
+- **Graceful Exit:** Handles `Ctrl+C` (`KeyboardInterrupt`) cleanly without printing a traceback.
 
 ---
 
 ## 🛠️ Technologies Used
 
 - **Language:** Python 3
-- **Interface:** Command-Line Interface (CLI) / Terminal
-- **Dependencies:** Python Standard Library only (no third-party packages required)
+- **Interface:** Command-Line Interface (CLI)
+- **External Dependencies:** None — uses **Python Standard Library only** (no `requirements.txt` required)
 
 ---
 
 ## 🧠 Python Concepts Implemented
 
-SpendWise v1.0 demonstrates core Python fundamentals in a practical project:
+SpendWise v1.0 puts core Python programming fundamentals into practice:
 
-- **Variables & Data Types:** `int`, `float`, `str`, and `bool`
-- **Operators:**
-  - Arithmetic (`+`, `-`, `*`, `/`)
-  - Compound assignment (`+=`)
-  - Comparison (`<`, `>`, `==`, `>=`)
-  - Logical (`and`)
-- **User Input & Output:** `input()`, `print()`, and formatted f-strings (`:.2f`, `:,`)
-- **Control Flow:** `if / elif / else` conditional statements
-- **Loops:** `while True` with `break` / `continue`, and `for` loops
-- **Data Structures:** Dictionaries (`{}`) with `.items()` and key lookup
-- **String Methods & Built-in Functions:** `.strip()`, `.lower()`, `.title()`, `int()`, `len()`, `sum()`, `abs()`
-- **Error Handling:** `try / except ValueError`
-- **Functions:** Modular design with `show_banner()`, `get_valid_amount()`, `collect_expenses()`, `get_budget_status()`, `show_summary()`, and `main()`
+- **Variables & Data Types:** `int`, `float`, `str`, `bool`
+- **Operators:** Arithmetic (`+`, `-`, `*`, `/`), compound assignment (`+=`), comparison (`<`, `>`, `==`, `>=`), and logical (`and`)
+- **Formatted Output:** f-strings with numeric formatting (`:,` and `:.2f`)
+- **Control Flow & Loops:** `if / elif / else`, `while True` with `break` / `continue`, and `for` loops
+- **Data Structures:** Dictionaries (`{}`) with `.items()`, `.values()`, and key membership checks (`in`)
+- **String Methods & Built-ins:** `.strip()`, `.lower()`, `.title()`, `int()`, `len()`, `sum()`, `abs()`
+- **Exception Handling:** `try / except ValueError` and `KeyboardInterrupt`
+- **Modular Functions:** `format_currency()`, `show_banner()`, `get_valid_amount()`, `collect_expenses()`, `get_budget_status()`, `show_summary()`, and `main()` with `if __name__ == "__main__":`
 
 ---
 
@@ -61,49 +59,53 @@ SpendWise v1.0 demonstrates core Python fundamentals in a practical project:
 
 ```text
 SpendWise/
-├── main.py      # Main Python application containing all SpendWise v1.0 logic
-└── README.md    # Project documentation
+├── screenshots/
+│   ├── 01_expense_summary.png          # Healthy savings & category merging demo
+│   └── 02_validation_and_overspent.png # Input validation & overspent alert demo
+├── .gitignore                          # Excludes Python cache, virtualenvs & IDE files
+├── main.py                             # Main SpendWise v1.0 console application
+└── README.md                           # Project documentation
 ```
 
 ---
 
 ## ⚙️ Installation Instructions
 
-1. **Ensure Python 3 is installed** on your system. Check by running:
+1. **Verify Python 3 is installed:**
    ```bash
    python --version
    ```
-   *(On some Windows setups, you may use `py --version`.)*
+   *(On some Windows setups, use `py --version`.)*
 
-2. **Clone or download the repository:**
+2. **Clone the repository:**
    ```bash
-   git clone <your-repository-url>
+   git clone https://github.com/Siddhi2695/SpendWise.git
    cd SpendWise
    ```
 
-No `pip install` steps or virtual environment dependencies are needed because the application uses only built-in Python features.
+> **Note:** This project uses **only Python's built-in standard library**. No external dependencies or `pip install` steps are required.
 
 ---
 
-## ▶️ How to Run the Application
+## ▶️ Execution Instructions
 
-From inside the `SpendWise` project directory, run:
+Run the application from the `SpendWise` directory:
 
 ```bash
 python main.py
 ```
 
-*(Or `py main.py` on Windows if `python` is not mapped.)*
+*(Or `py main.py` on Windows if `python` is not on your PATH.)*
 
-Follow the on-screen prompts:
+Follow the interactive prompts:
 1. Enter your name.
 2. Enter your monthly income (non-negative whole number).
-3. Enter each expense category name and amount one by one.
-4. Type `done` when you have finished entering expenses to view your summary.
+3. Enter each expense category and amount one by one.
+4. Type `done` when finished to display your full monthly summary and budget status.
 
 ---
 
-## 💻 Sample Output
+## 💻 Sample Terminal Output
 
 ```text
 ================================
@@ -119,36 +121,36 @@ Enter your expenses one by one.
 Type 'done' as the expense name when finished.
 Expense name (or 'done'): Food
 Enter amount for Food (₹): 1500
-  -> Saved! Food: ₹1500 | Running total: ₹1500
+  -> Saved! Food: ₹1,500 | Running total: ₹1,500
 Expense name (or 'done'): Shopping
 Enter amount for Shopping (₹): 5000
-  -> Saved! Shopping: ₹5000 | Running total: ₹6500
+  -> Saved! Shopping: ₹5,000 | Running total: ₹6,500
 Expense name (or 'done'): food
 Enter amount for Food (₹): 1000
-  -> Saved! Food: ₹2500 | Running total: ₹7500
+  -> Saved! Food: ₹2,500 | Running total: ₹7,500
 Expense name (or 'done'): FOOD
 Enter amount for Food (₹): 500
-  -> Saved! Food: ₹3000 | Running total: ₹8000
+  -> Saved! Food: ₹3,000 | Running total: ₹8,000
 Expense name (or 'done'): Travel
 Enter amount for Travel (₹): 2000
-  -> Saved! Travel: ₹2000 | Running total: ₹10000
+  -> Saved! Travel: ₹2,000 | Running total: ₹10,000
 Expense name (or 'done'): Entertainment
 Enter amount for Entertainment (₹): 1000
-  -> Saved! Entertainment: ₹1000 | Running total: ₹11000
+  -> Saved! Entertainment: ₹1,000 | Running total: ₹11,000
 Expense name (or 'done'): done
 --------------------------------
    Monthly Summary for Aarav
 --------------------------------
-Monthly Income        : ₹40000
+Monthly Income        : ₹40,000
 Expense Categories    : 4
 --------------------------------
 Expenses Breakdown:
-  1. Food : ₹3000
-  2. Shopping : ₹5000
-  3. Travel : ₹2000
-  4. Entertainment : ₹1000
+  1. Food : ₹3,000
+  2. Shopping : ₹5,000
+  3. Travel : ₹2,000
+  4. Entertainment : ₹1,000
 --------------------------------
-Total Expenses        : ₹11000
+Total Expenses        : ₹11,000
 Remaining Balance     : ₹29,000
 Savings Percentage    : 72.50%
 --------------------------------
@@ -158,32 +160,41 @@ Budget Status: Great job! You saved 20% or more of your income.
 
 ---
 
-## 🧪 Testing Information
+## 📸 Screenshots
 
-SpendWise v1.0 has been verified across **5 end-to-end regression test scenarios** (all passing with exit code `0`):
+### 1. Monthly Expense Summary & Category Merging
+![SpendWise Monthly Expense Summary](screenshots/01_expense_summary.png)
 
-1. **Healthy Savings & Mixed-Case Category Merging:** Verified `Food`, `food`, and `FOOD` combine into a single `Food` total and display savings ≥ `20%` (`72.50%`).
-2. **Input Validation & Decimal Rounding:** Verified empty name fallback (`User`), invalid text (`abc`, `xyz`), negative numbers (`-500`, `-100`), empty expense names, and repeating-decimal rounding (`66.67%`).
-3. **Break-Even Budget:** Verified `₹0` remaining balance (`0.00%` savings) triggers the break-even status message.
-4. **Overspent Budget:** Verified negative balance formatting (`-₹2,000`, `-20.00%`) and the overspending warning message.
-5. **Zero Income & Zero Expenses:** Verified `0` income with `done` entered immediately avoids division by zero and reports `"No income or expenses recorded yet."`.
+### 2. Input Validation & Overspent Alert
+![SpendWise Input Validation and Overspent Alert](screenshots/02_validation_and_overspent.png)
 
 ---
 
-## 🚀 Future Enhancements
+## 🧪 Testing
 
-Planned ideas for future versions of SpendWise:
+SpendWise v1.0 has been verified across **5 end-to-end regression scenarios** (all passing with exit code `0`):
 
-- **Persistent Storage:** Save monthly summaries and expense history to `.txt`, `.csv`, or `.json` files.
-- **Category Insights:** Highlight the highest spending category and percentage share per category.
-- **Decimal Currency Support:** Support paise/decimal amounts using `float`.
-- **Interactive Menu:** Add menu options to view, edit, or delete expenses during a session.
+1. **Healthy Savings & Case-Insensitive Category Merging:** `Food`, `food`, and `FOOD` combine into `Food : ₹3,000` with `72.50%` savings.
+2. **Input Validation & Repeating-Decimal Rounding:** Rejects non-numeric text (`abc`, `xyz`), negative numbers (`-500`), and blank expense names; formats repeating decimals cleanly (`66.67%`).
+3. **Break-Even Budget:** `₹0` remaining balance (`0.00%` savings) triggers the break-even message.
+4. **Overspent Budget:** Negative balance displays as `-₹2,000` (`-20.00%`) with the overspending warning.
+5. **Zero Income & Zero Expenses:** Entering `0` income and `done` immediately avoids division by zero and reports `"No income or expenses recorded yet."`.
+
+---
+
+## 🗺️ Development Roadmap & Future Enhancements
+
+- **v1.0 – Basic Expense Tracker** *(Completed)*: Interactive CLI expense tracker with validation, category normalization, formatted summary, and budget feedback.
+- **v2.0 – JSON-based Data Storage**: Save and load monthly income and expense records persistently using JSON files.
+- **v3.0 – Object-Oriented Programming**: Refactor transactions, budgets, and reports into structured Python classes (`Expense`, `BudgetTracker`).
+- **v4.0 – Database Integration**: Store multi-month transaction history using SQLite (`sqlite3`) for filtering and trend comparisons.
+- **v5.0 – GUI Application**: Build an interactive desktop interface (e.g., with `Tkinter`) featuring visual charts and category breakdowns.
 
 ---
 
 ## 👤 Author
 
-SIDDHI SHENDKAR
-- GitHub: https://github.com/Siddhi2695
-- Project: **SpendWise – Smart Expense Tracker**
-
+**Siddhi Shendkar**
+- GitHub: [@Siddhi2695](https://github.com/Siddhi2695)
+- Repository: [https://github.com/Siddhi2695/SpendWise](https://github.com/Siddhi2695/SpendWise)
+- Project: **SpendWise – Personal Expense Tracker**

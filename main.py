@@ -1,3 +1,10 @@
+def format_currency(amount):
+    """Format a whole-number rupee amount with commas and clean negative sign."""
+    if amount < 0:
+        return f"-₹{abs(amount):,}"
+    return f"₹{amount:,}"
+
+
 def show_banner():
     """Display the SpendWise welcome banner."""
     print("================================")
@@ -48,7 +55,10 @@ def collect_expenses():
             expenses[expense_name] = amount
 
         total_expenses += amount
-        print(f"  -> Saved! {expense_name}: ₹{expenses[expense_name]} | Running total: ₹{total_expenses}")
+        print(
+            f"  -> Saved! {expense_name}: {format_currency(expenses[expense_name])} "
+            f"| Running total: {format_currency(total_expenses)}"
+        )
 
     return expenses
 
@@ -80,7 +90,7 @@ def show_summary(user_name, monthly_income, expenses):
     print("--------------------------------")
     print(f"   Monthly Summary for {user_name}")
     print("--------------------------------")
-    print(f"Monthly Income        : ₹{monthly_income}")
+    print(f"Monthly Income        : {format_currency(monthly_income)}")
     print(f"Expense Categories    : {len(expenses)}")
     print("--------------------------------")
     print("Expenses Breakdown:")
@@ -90,17 +100,12 @@ def show_summary(user_name, monthly_income, expenses):
     else:
         item_number = 1
         for category, amount in expenses.items():
-            print(f"  {item_number}. {category} : ₹{amount}")
+            print(f"  {item_number}. {category} : {format_currency(amount)}")
             item_number += 1
 
-    if remaining_balance < 0:
-        formatted_balance = f"-₹{abs(remaining_balance):,}"
-    else:
-        formatted_balance = f"₹{remaining_balance:,}"
-
     print("--------------------------------")
-    print(f"Total Expenses        : ₹{total_expenses}")
-    print(f"Remaining Balance     : {formatted_balance}")
+    print(f"Total Expenses        : {format_currency(total_expenses)}")
+    print(f"Remaining Balance     : {format_currency(remaining_balance)}")
     print(f"Savings Percentage    : {savings_percentage:.2f}%")
     print("--------------------------------")
     print(get_budget_status(monthly_income, total_expenses, remaining_balance, savings_percentage))
@@ -121,4 +126,8 @@ def main():
 
 
 # Start the program
-main()
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("\n\nProgram cancelled by user. Goodbye!")
