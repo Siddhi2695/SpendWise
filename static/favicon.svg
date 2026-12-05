@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="SpendWise Favicon">
+  <defs>
+    <linearGradient id="spendwise-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#0d9488" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded emerald-teal square matching SpendWise brand logo -->
+  <rect width="64" height="64" rx="16" fill="url(#spendwise-grad)" />
+
+  <!-- Bold white Rupee (₹) symbol -->
+  <g fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="butt" stroke-linejoin="round">
+    <path d="M22 19.5 H42" />
+    <path d="M22 27.5 H42" />
+    <path d="M27.5 19.5 C36.5 19.5 36.5 34.5 24 34.5 H22" />
+    <path d="M23 34.5 L37.5 47" />
+  </g>
+</svg>
